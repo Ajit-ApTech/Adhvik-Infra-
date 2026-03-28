@@ -11,6 +11,9 @@ const path = require("path");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const fs = require("fs");
+const cloudinary = require("cloudinary").v2;
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+require("dotenv").config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -152,19 +155,43 @@ const Contact = mongoose.model("Contact", contactSchema);
 // FILE UPLOAD CONFIGURATION
 // ============================================
 
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        const uploadPath = path.join(__dirname, "uploads", req.params.type || "general");
-        if (!fs.existsSync(uploadPath)) {
-            fs.mkdirSync(uploadPath, { recursive: true });
+let storage;
+
+if (process.env.CLOUDINARY_URL) {
+    // Cloudinary Storage (for production)
+    cloudinary.config({
+        cloudinary_url: process.env.CLOUDINARY_URL
+    });
+
+    storage = new CloudinaryStorage({
+        cloudinary: cloudinary,
+        params: {
+            folder: "adhvik-infra",
+            allowed_formats: ["jpg", "png", "jpeg", "webp", "pdf"],
+            public_id: (req, file) => {
+                const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
+                return file.fieldname + "-" + uniqueSuffix;
+            }
         }
-        cb(null, uploadPath);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
-        cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname));
-    }
-});
+    });
+    console.log("☁️  Cloudinary storage configured");
+} else {
+    // Local Disk Storage (for development)
+    storage = multer.diskStorage({
+        destination: (req, file, cb) => {
+            const uploadPath = path.join(__dirname, "uploads", req.params.type || "general");
+            if (!fs.existsSync(uploadPath)) {
+                fs.mkdirSync(uploadPath, { recursive: true });
+            }
+            cb(null, uploadPath);
+        },
+        filename: (req, file, cb) => {
+            const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
+            cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname));
+        }
+    });
+    console.log("📁 Local disk storage configured");
+}
 
 const fileFilter = (req, file, cb) => {
     const allowedImages = ["image/jpeg", "image/png", "image/jpg", "image/webp"];
