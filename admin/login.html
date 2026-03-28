@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Adhvik Infra Projects</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A2E44",
+                        "accent": "#F0A500",
+                        "dark": "#111827"
+                    },
+                    fontFamily: {
+                        "heading": ["Bebas Neue", "sans-serif"],
+                        "body": ["Inter", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="bg-primary p-8 text-center">
+            <h1 class="font-heading text-3xl tracking-wider text-white">Adhvik<span class="text-accent">ADMIN</span></h1>
+            <p class="text-gray-300 text-sm mt-2">Secure access to the monitoring portal</p>
+        </div>
+        
+        <form id="loginForm" class="p-8 space-y-6">
+            <div id="errorMessage" class="hidden p-4 bg-red-50 text-red-600 rounded-lg text-sm font-medium">
+                Invalid username or password
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-primary mb-2">Username</label>
+                <input type="text" id="username" required class="w-full px-4 py-3 rounded-lg border-2 border-gray-100 focus:border-accent outline-none transition-colors" placeholder="admin">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-primary mb-2">Password</label>
+                <input type="password" id="password" required class="w-full px-4 py-3 rounded-lg border-2 border-gray-100 focus:border-accent outline-none transition-colors" placeholder="••••••••">
+            </div>
+            
+            <button type="submit" id="submitBtn" class="w-full bg-primary text-white font-bold py-4 rounded-lg hover:bg-primary-light transition-colors shadow-lg shadow-primary/20">
+                Login to Dashboard
+            </button>
+            
+            <p class="text-center text-gray-500 text-xs">
+                Demo access: admin / admin123
+            </p>
+        </form>
+    </div>
+
+    <script>
+        const API_BASE = window.location.port === "3005" ? "" : "http://localhost:3005";
+
+        // Check if already logged in
+        if (localStorage.getItem("adminToken")) {
+            window.location.href = "dashboard.html";
+        }
+
+        const loginForm = document.getElementById("loginForm");
+        const errorMessage = document.getElementById("errorMessage");
+        const submitBtn = document.getElementById("submitBtn");
+
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = "Logging in...";
+            errorMessage.classList.add("hidden");
+
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    localStorage.setItem("adminToken", data.token);
+                    localStorage.setItem("adminUser", JSON.stringify(data.user));
+                    window.location.href = "dashboard.html";
+                } else {
+                    errorMessage.textContent = data.error || "Login failed";
+                    errorMessage.classList.remove("hidden");
+                }
+            } catch (error) {
+                console.error("Login error:", error);
+                errorMessage.textContent = "Network error. Please try again.";
+                errorMessage.classList.remove("hidden");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = "Login to Dashboard";
+            }
+        });
+    </script>
+</body>
+</html>

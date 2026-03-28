@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.log
+uploads/general/
+uploads/projects/
+.env
+brain/
+task.md
+walkthrough.md
+implementation_plan.md
